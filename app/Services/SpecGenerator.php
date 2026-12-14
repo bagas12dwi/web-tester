@@ -14,8 +14,25 @@ class SpecGenerator
 {
     private const INDENT = '  ';
 
+    /** Nama yang tidak boleh jadi nama variabel (kata kunci JS + nama di kepala file). */
+    private const RESERVED = [
+        'test', 'expect', 'page', 'baseUrl', 'login', 'waitForLoading', 'fillSelect2',
+        'process', 'window', 'document', 'console', 'Date', 'String', 'Math', 'JSON',
+        'Object', 'Array', 'Number', 'undefined', 'NaN', 'Infinity',
+        'await', 'async', 'break', 'case', 'catch', 'class', 'const', 'continue',
+        'debugger', 'default', 'delete', 'do', 'else', 'enum', 'export', 'extends',
+        'false', 'finally', 'for', 'function', 'if', 'import', 'in', 'instanceof',
+        'new', 'null', 'return', 'super', 'switch', 'this', 'throw', 'true', 'try',
+        'typeof', 'var', 'void', 'while', 'with', 'yield', 'let', 'static',
+        'implements', 'interface', 'package', 'private', 'protected', 'public',
+        'of', 'type', 'as', 'any',
+    ];
+
     /** @var array<string, array> */
     private array $actions;
+
+    /** Nama variabel yang sudah dipakai di skenario yang sedang dibuat. */
+    private array $declared = [];
 
     public function __construct(?array $actions = null)
     {
@@ -24,9 +41,11 @@ class SpecGenerator
 
     public function generate(TestBuilder $b): string
     {
+        $this->declared = [];
         $lines = [];
         foreach ($b->steps ?? [] as $i => $step) {
-            $lines[] = self::INDENT . $this->renderStep($step, $i + 1);
+            // Aksi boleh menghasilkan beberapa baris: semua baris ikut diindentasi
+            $lines[] = self::INDENT . str_replace("\n", "\n" . self::INDENT, $this->renderStep($step, $i + 1));
         }
 
         $title = trim($b->name . ' ' . ($b->tags ?? ''));
@@ -76,13 +95,11 @@ class SpecGenerator
         $types = $def['types'] ?? [];
         $replace = [];
 
-        foreach (array_keys($def['fields']) as $field) {
+        foreach ($def['fields'] as $field => $label) {
             $raw = $step[$field] ?? '';
             $raw = is_scalar($raw) ? (string) $raw : '';
 
-            $replace['{' . $field . '}'] = ($types[$field] ?? 'string') === 'ms'
-                ? $this->milliseconds($raw, $no)
-                : $this->jsValue($raw);
+            $replace['{' . $field . '}'] = $this->literal($types[$field] ?? 'string', $raw, $no, $label);
         }
 
         // strtr: ganti sekali jalan. Isian user tidak diproses ulang.
@@ -139,6 +156,18 @@ class SpecGenerator
         return "'" . $inner . "'";
     }
 
+    /** Isian user -> potongan kode JS yang aman, sesuai tipe kolom. */
+    private function literal(string $type, string $raw, int $no, string $label): string
+    {
+        return match ($type) {
+            'ms' => $this->milliseconds($raw, $no),
+            'index' => $this->rowIndex($raw, $no, $label),
+            'identifier' => $this->identifier($raw, $no, $label),
+            'token' => $this->token($raw, $no, $label),
+            default => $this->jsValue($raw),
+        };
+    }
+
     private function milliseconds(string $raw, int $no): string
     {
         if (!is_numeric($raw) || (float) $raw < 0) {
@@ -146,5 +175,47 @@ class SpecGenerator
         }
 
         return (string) (int) round((float) $raw * 1000);
+    }
+
+    /** Nomor baris mulai 1 (bahasa user) -> indeks mulai 0 (Playwright .nth). */
+    private function rowIndex(string $raw, int $no, string $label): string
+    {
+        if (!preg_match('/^[1-9][0-9]{0,2}$/', $raw)) {
+            throw new InvalidArgumentException("Langkah {$no}: \"{$label}\" harus bilangan bulat 1 sampai 999.");
+        }
+
+        return (string) ((int) $raw - 1);
+    }
+
+    /** Nama variabel. Dimasukkan mentah ke kode, jadi pola dijaga ketat. */
+    private function identifier(string $raw, int $no, string $label): string
+    {
+        if (!preg_match('/^[A-Za-z_][A-Za-z0-9_]{0,39}$/', $raw)) {
+            throw new InvalidArgumentException(
+                "Langkah {$no}: \"{$label}\" hanya boleh huruf, angka, dan _ (tidak boleh diawali angka)."
+            );
+        }
+        if (in_array($raw, self::RESERVED, true)) {
+            throw new InvalidArgumentException("Langkah {$no}: nama variabel \"{$raw}\" tidak boleh dipakai. Pilih nama lain.");
+        }
+        if (isset($this->declared[$raw])) {
+            throw new InvalidArgumentException("Langkah {$no}: nama variabel \"{$raw}\" sudah dipakai di langkah {$this->declared[$raw]}.");
+        }
+
+        $this->declared[$raw] = $no;
+
+        return $raw;
+    }
+
+    /** Teks pendek tanpa spasi/simbol (contoh: nama modal). */
+    private function token(string $raw, int $no, string $label): string
+    {
+        if (!preg_match('/^[A-Za-z0-9_-]{1,80}$/', $raw)) {
+            throw new InvalidArgumentException(
+                "Langkah {$no}: \"{$label}\" hanya boleh huruf, angka, _ dan - (tanpa spasi)."
+            );
+        }
+
+        return $this->jsString($raw);
     }
 }

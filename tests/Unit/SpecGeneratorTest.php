@@ -25,6 +25,15 @@ class SpecGeneratorTest extends TestCase
         return trim($lines[5]); // 5 baris header, langkah ada di baris ke-6
     }
 
+    /** Semua baris isi test (tanpa header, footer, dan indentasi) dari beberapa langkah. */
+    private function body(array $steps): string
+    {
+        $lines = explode("\n", rtrim($this->generate($steps)));
+        $inner = array_slice($lines, 5, -1); // buang 5 baris header dan baris penutup });
+
+        return implode("\n", array_map(fn ($l) => preg_replace('/^  /', '', $l), $inner));
+    }
+
     public function test_contoh_bagian_5_menghasilkan_file_bagian_6(): void
     {
         $steps = [
@@ -49,10 +58,10 @@ test('Buat Order Pembelian @purchasing', async ({ page }) => {
   await page.getByRole('button', { name: 'Simpan' }).click();
   await expect(page.getByText('Berhasil').first()).toBeVisible();
 });
+
 TS;
 
-        // Normalisasi: CRLF -> LF, lalu pastikan tepat satu newline di akhir
-        $expected = rtrim(str_replace("\r\n", "\n", $expected)) . "\n";
+        $this->assertSame($expected, $this->generate($steps, 'Buat Order Pembelian', '@purchasing'));
     }
 
     // ---- Satu test per aksi (10 aksi tahap 1) ----
@@ -187,6 +196,132 @@ TS;
     {
         $this->expectException(InvalidArgumentException::class);
         $this->generate([['action' => 'wait', 'seconds' => 'abc']]);
+    }
+
+    // ---- Aksi ERP (tahap 2) ----
+
+    public function test_aksi_select2(): void
+    {
+        $this->assertSame(
+            "await fillSelect2(page, '#supplier', 'CIEN');",
+            $this->line(['action' => 'select2', 'selector' => '#supplier', 'text' => 'CIEN'])
+        );
+    }
+
+    public function test_select2_selector_berkutip_tidak_merusak_kode(): void
+    {
+        $this->assertSame(
+            "await fillSelect2(page, 'input[name=\"supplier\"]', 'CIEN');",
+            $this->line(['action' => 'select2', 'selector' => 'input[name="supplier"]', 'text' => 'CIEN'])
+        );
+    }
+
+    public function test_aksi_modal_pick_baris_1_menjadi_nth_0(): void
+    {
+        $expected = <<<'TS'
+await page.locator('#' + 'modal_supplier' + '_datatable tbody tr .btn_aksi_submit').nth(0).click();
+await page.waitForTimeout(800);
+await page.evaluate((id) => { const $ = (window as any).$; if ($) { $('#' + id).modal('hide'); $('.modal-backdrop').remove(); $('body').removeClass('modal-open'); } }, 'modal_supplier');
+TS;
+
+        $this->assertSame(
+            $expected,
+            $this->body([['action' => 'modalPick', 'modal' => 'modal_supplier', 'row' => '1']])
+        );
+    }
+
+    public function test_modal_pick_baris_3_menjadi_nth_2(): void
+    {
+        $out = $this->body([['action' => 'modalPick', 'modal' => 'modal_customer', 'row' => '3']]);
+
+        $this->assertStringContainsString(".nth(2).click();", $out);
+    }
+
+    public function test_modal_pick_semua_baris_ikut_diindentasi(): void
+    {
+        $file = $this->generate([['action' => 'modalPick', 'modal' => 'modal_supplier', 'row' => '1']]);
+
+        foreach (array_slice(explode("\n", rtrim($file)), 5, 3) as $line) {
+            $this->assertStringStartsWith('  await ', $line);
+        }
+    }
+
+    public function test_modal_pick_nama_modal_berbahaya_ditolak(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->generate([['action' => 'modalPick', 'modal' => "x' + evil() + '", 'row' => '1']]);
+    }
+
+    public function test_modal_pick_baris_nol_atau_bukan_angka_ditolak(): void
+    {
+        foreach (['0', 'abc', '-1', '1.5', '1000'] as $bad) {
+            try {
+                $this->generate([['action' => 'modalPick', 'modal' => 'modal_supplier', 'row' => $bad]]);
+                $this->fail("Baris '{$bad}' seharusnya ditolak.");
+            } catch (InvalidArgumentException $e) {
+                $this->assertStringContainsString('Langkah 1', $e->getMessage());
+            }
+        }
+    }
+
+    public function test_aksi_close_swal(): void
+    {
+        $this->assertSame(
+            "await page.locator('.swal2-confirm').first().click();",
+            $this->line(['action' => 'closeSwal'])
+        );
+    }
+
+    public function test_aksi_save_var(): void
+    {
+        $this->assertSame(
+            "const noPo = await page.getByLabel('No PO').inputValue();",
+            $this->line(['action' => 'saveVar', 'variable' => 'noPo', 'label' => 'No PO'])
+        );
+    }
+
+    public function test_nama_variabel_tidak_valid_ditolak(): void
+    {
+        foreach (['1abc', 'no po', 'a-b', "a'; evil(); //", 'page', 'const', 'login', ''] as $bad) {
+            try {
+                $this->generate([['action' => 'saveVar', 'variable' => $bad, 'label' => 'No PO']]);
+                $this->fail("Nama variabel '{$bad}' seharusnya ditolak.");
+            } catch (InvalidArgumentException $e) {
+                $this->assertStringContainsString('Langkah 1', $e->getMessage());
+            }
+        }
+    }
+
+    public function test_nama_variabel_kembar_ditolak(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Langkah 2');
+
+        $this->generate([
+            ['action' => 'saveVar', 'variable' => 'noPo', 'label' => 'No PO'],
+            ['action' => 'saveVar', 'variable' => 'noPo', 'label' => 'Kode'],
+        ]);
+    }
+
+    public function test_nama_variabel_boleh_sama_di_skenario_berbeda(): void
+    {
+        $step = [['action' => 'saveVar', 'variable' => 'noPo', 'label' => 'No PO']];
+        $generator = new SpecGenerator();
+
+        $first = $generator->generate(new TestBuilder(['name' => 'A', 'steps' => $step]));
+        $second = $generator->generate(new TestBuilder(['name' => 'B', 'steps' => $step]));
+
+        $this->assertStringContainsString('const noPo', $first);
+        $this->assertStringContainsString('const noPo', $second);
+    }
+
+    public function test_semua_aksi_di_config_punya_group_dan_label(): void
+    {
+        foreach (config('builder_actions') as $key => $def) {
+            $this->assertNotEmpty($def['label'], "{$key}: label kosong");
+            $this->assertContains($def['group'], ['Dasar', 'ERP'], "{$key}: group salah");
+            $this->assertIsArray($def['fields'], "{$key}: fields harus array");
+        }
     }
 
     // ---- Nama file ----
