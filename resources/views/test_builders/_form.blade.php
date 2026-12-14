@@ -9,7 +9,7 @@
     <div class="mx-auto max-w-5xl sm:px-6 lg:px-8">
         <div class="bg-white shadow-xl dark:bg-[#0A1930] sm:rounded-2xl border border-slate-100 dark:border-slate-800/60 p-8">
 
-            <form action="{{ $formAction }}" method="POST" data-turbo="false"
+            <form action="{{ $formAction }}" method="POST" data-turbo="false" @submit="onSubmit($event)"
                   x-data="{
                       actions: @js($actions),
                       name: @js(old('name', $builder->name ?? '')),
@@ -19,6 +19,10 @@
                       code: '',
                       error: '',
                       loading: false,
+                      view: 'flow',
+                      flowLoading: true,
+                      flowError: '',
+                      flowPick: '',
 
                       get groups() {
                           const out = [];
@@ -45,9 +49,86 @@
                           const s = this.steps.splice(i, 1)[0];
                           this.steps.splice(j, 0, s);
                       },
-                      payload() { return JSON.stringify(this.steps.map(({ _id, ...rest }) => rest)); },
+                      payloadList() { return this.steps.map(({ _id, ...rest }) => rest); },
+                      payload() { return JSON.stringify(this.payloadList()); },
+                      canPreview() { return this.view === 'flow' || this.steps.length > 0; },
+
+                      // ---- Tampilan diagram (Drawflow, dimuat saat dibutuhkan) ----
+                      loadFlowAssets() {
+                          const css = (href) => {
+                              if ([...document.querySelectorAll('link[rel=stylesheet]')].some(l => l.href === href)) return Promise.resolve();
+                              return new Promise((ok) => {
+                                  const l = document.createElement('link');
+                                  l.rel = 'stylesheet'; l.href = href; l.onload = l.onerror = () => ok();
+                                  document.head.appendChild(l);
+                              });
+                          };
+                          const js = (src, ready) => {
+                              if (ready()) return Promise.resolve();
+                              return new Promise((ok, fail) => {
+                                  const s = document.createElement('script');
+                                  s.src = src; s.onload = () => ok(); s.onerror = () => fail(new Error(src));
+                                  document.head.appendChild(s);
+                              });
+                          };
+                          return Promise.all([
+                              css('https://cdn.jsdelivr.net/npm/drawflow@0.0.60/dist/drawflow.min.css'),
+                              css('{{ asset('css/test-builder-flow.css') }}'),
+                              js('https://cdn.jsdelivr.net/npm/drawflow@0.0.60/dist/drawflow.min.js', () => window.Drawflow)
+                          ]).then(() => js('{{ asset('js/test-builder-flow.js') }}', () => window.TestBuilderFlow));
+                      },
+                      async init() { await this.openFlow(); },
+                      // Buka diagram: muat Drawflow lalu gambar langkah sebagai kotak. Gagal -> kembali ke daftar.
+                      async openFlow() {
+                          this.flowError = '';
+                          this.flowLoading = true;
+                          try {
+                              await this.loadFlowAssets();
+                          } catch (e) {
+                              this.view = 'list';
+                              this.flowLoading = false;
+                              this.flowError = 'Diagram tidak bisa dimuat (cek koneksi internet). Tampilan daftar tetap bisa dipakai.';
+                              return;
+                          }
+                          this.view = 'flow';
+                          await this.$nextTick();
+                          const el = this.$refs.flow;
+                          if (!el._tb) {
+                              el._tb = window.TestBuilderFlow.create(el, this.actions, (m) => { this.flowError = m; });
+                          }
+                          el._tb.load(this.payloadList());
+                          this.flowLoading = false;
+                      },
+                      showFlow() {
+                          if (this.view === 'flow') return;
+                          this.openFlow();
+                      },
+                      showList() {
+                          if (this.view === 'list') return;
+                          if (!this.syncFlow()) return;
+                          this.view = 'list';
+                      },
+                      flowAdd() {
+                          this.flowError = '';
+                          if (this.$refs.flow._tb) this.$refs.flow._tb.add(this.flowPick || this.actions[0].key);
+                      },
+                      // Diagram -> steps (urut mengikuti panah). false = jalur belum valid.
+                      syncFlow() {
+                          const flow = this.$refs.flow && this.$refs.flow._tb;
+                          if (this.view !== 'flow' || !flow) return true;
+                          const r = flow.toSteps();
+                          if (r.error) { this.flowError = r.error; return false; }
+                          this.steps = r.steps.map(s => ({ ...s, _id: this.nextId++ }));
+                          this.flowError = '';
+                          return true;
+                      },
+                      onSubmit(e) {
+                          if (!this.syncFlow()) { e.preventDefault(); this.error = this.flowError; return; }
+                          this.$refs.stepsInput.value = this.payload();
+                      },
 
                       async preview() {
+                          if (!this.syncFlow()) { this.error = this.flowError; this.code = ''; return; }
                           this.loading = true; this.error = ''; this.code = '';
                           try {
                               const res = await fetch('{{ route('testbuilders.preview') }}', {
@@ -103,11 +184,19 @@
 
                     <!-- Langkah -->
                     <div>
-                        <div class="flex items-center justify-between mb-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
                             <span class="block text-sm font-bold text-slate-700 dark:text-slate-200">Langkah <span class="text-rose-500">*</span></span>
-                            <span class="text-xs text-slate-500 dark:text-slate-400">Dijalankan dari atas ke bawah. Isian boleh memakai <code class="font-mono text-[#5B58EB] dark:text-[#56E1E9]">{waktu}</code> (diganti Date.now()).</span>
+                            <div class="inline-flex rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden text-xs font-semibold">
+                                <button type="button" @click="showFlow()" :class="view === 'flow' ? 'bg-[#5B58EB] text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'" class="px-3 py-1.5 transition-colors">Diagram</button>
+                                <button type="button" @click="showList()" :class="view === 'list' ? 'bg-[#5B58EB] text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'" class="px-3 py-1.5 transition-colors">Daftar</button>
+                            </div>
                         </div>
+                        <p class="mb-3 text-xs text-slate-500 dark:text-slate-400">Test berjalan mengikuti panah (diagram) atau dari atas ke bawah (daftar). Isian boleh memakai <code class="font-mono text-[#5B58EB] dark:text-[#56E1E9]">{waktu}</code> (diganti Date.now()). Daftar dan diagram menghasilkan kode yang sama.</p>
 
+                        <p x-show="flowError && view === 'list'" x-text="flowError" class="mb-3 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-xs text-rose-700 dark:text-rose-300" style="display: none;"></p>
+
+                        <!-- Tampilan daftar -->
+                        <div x-show="view === 'list'" style="display: none;">
                         <p x-show="steps.length === 0" class="py-6 text-center text-sm text-slate-500 dark:text-slate-400 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl" style="display: none;">
                             Belum ada langkah. Klik "Tambah langkah".
                         </p>
@@ -162,7 +251,29 @@
                             + Tambah langkah
                         </button>
 
-                        <input type="hidden" name="steps" :value="payload()">
+                        </div>
+
+                        <!-- Tampilan diagram -->
+                        <div x-show="view === 'flow'">
+                            <div class="flex flex-wrap items-center gap-2 mb-3">
+                                <select x-model="flowPick" class="{{ $inputClass }} !w-auto">
+                                    <template x-for="g in groups" :key="g.name">
+                                        <optgroup :label="g.name">
+                                            <template x-for="a in g.items" :key="a.key">
+                                                <option :value="a.key" x-text="a.label"></option>
+                                            </template>
+                                        </optgroup>
+                                    </template>
+                                </select>
+                                <button type="button" @click="flowAdd()" class="inline-flex items-center px-3 py-2 text-xs font-semibold text-[#5B58EB] dark:text-[#56E1E9] bg-[#5B58EB]/10 hover:bg-[#5B58EB]/20 rounded-lg transition-colors">+ Tambah kotak</button>
+                                <span class="text-xs text-slate-500 dark:text-slate-400">Tarik dari titik kanan satu kotak ke titik kiri kotak berikutnya. Klik kotak lalu tekan Delete untuk menghapus.</span>
+                            </div>
+                            <p x-show="flowError" x-text="flowError" class="mb-3 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-xs text-rose-700 dark:text-rose-300" style="display: none;"></p>
+                            <p x-show="flowLoading" class="mb-3 text-xs text-slate-500 dark:text-slate-400">Memuat diagram...</p>
+                            <div id="tb-flow" x-ref="flow"></div>
+                        </div>
+
+                        <input type="hidden" name="steps" x-ref="stepsInput" :value="payload()">
                     </div>
 
                     <!-- Pratinjau kode -->
@@ -177,7 +288,7 @@
 
                 <!-- Tombol aksi -->
                 <div class="mt-8 pt-6 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
-                    <button type="button" @click="preview()" :disabled="loading || steps.length === 0" class="px-5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 transition-colors">
+                    <button type="button" @click="preview()" :disabled="loading || !canPreview()" class="px-5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 transition-colors">
                         <span x-text="loading ? 'Memuat...' : 'Lihat kode'"></span>
                     </button>
                     <div class="flex items-center space-x-3">

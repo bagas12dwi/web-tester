@@ -1,0 +1,31 @@
+/* Tampilan diagram alur Pembuat Skenario. Hanya menimpa seperlunya dari drawflow.min.css. */
+#tb-flow { height: 560px; border-radius: 1rem; border: 1px solid #cbd5e1; background-color: #f8fafc;
+    background-image: radial-gradient(#cbd5e1 1px, transparent 1px); background-size: 20px 20px; }
+.dark #tb-flow { border-color: #334155; background-color: #020617;
+    background-image: radial-gradient(#1e293b 1px, transparent 1px); }
+
+#tb-flow .drawflow-node { width: 250px; padding: 0; border-radius: 12px; border: 1px solid #cbd5e1; background: #fff; color: #0f172a;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, .12); }
+.dark #tb-flow .drawflow-node { background: #0f172a; border-color: #334155; color: #e2e8f0; }
+#tb-flow .drawflow-node.selected { border-color: #5B58EB; box-shadow: 0 0 0 2px rgba(91, 88, 235, .35); }
+
+#tb-flow .drawflow-node .input,
+#tb-flow .drawflow-node .output { width: 16px; height: 16px; background: #5B58EB; border: 2px solid #fff; }
+.dark #tb-flow .drawflow-node .input,
+.dark #tb-flow .drawflow-node .output { border-color: #0f172a; }
+#tb-flow .drawflow .connection .main-path { stroke: #5B58EB; stroke-width: 3px; }
+
+.tb-node { padding: 10px 12px 12px; text-align: left; }
+.tb-title { font-size: 13px; font-weight: 700; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.tb-no { flex: none; width: 22px; height: 22px; border-radius: 999px; background: #5B58EB; color: #fff; font-size: 12px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center; }
+.tb-name { flex: 1; }
+.tb-title { justify-content: flex-start; align-items: center; }
+.tb-title small { font-size: 10px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: #64748b; }
+.tb-field { display: block; margin-top: 6px; }
+.tb-field span { display: block; margin-bottom: 2px; font-size: 10px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: #64748b; }
+.tb-field input { width: 100%; box-sizing: border-box; padding: 6px 8px; font-size: 12px; border-radius: 8px;
+    border: 1px solid #e2e8f0; background: #f8fafc; color: inherit; }
+.dark .tb-field input { background: #020617; border-color: #334155; }
+.tb-field input:focus { outline: none; border-color: #5B58EB; }
+.tb-note { font-size: 11px; color: #64748b; }
