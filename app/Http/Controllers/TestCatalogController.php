@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\TestSuite;
 use App\Models\TestCase;
+use App\Models\TestBuilder;
 use Symfony\Component\Process\Process;
 
 class TestCatalogController extends Controller
@@ -12,6 +13,23 @@ class TestCatalogController extends Controller
     public function index()
     {
         $suites = TestSuite::with('testCases')->get();
+        $builderIds = TestBuilder::pluck('id', 'file_name');
+
+        $suites->each(function ($suite) use ($builderIds) {
+            $fileName = basename($suite->file_path);
+
+            $suite->is_builder = TestBuilder::isBuilderFile($fileName);
+
+            $suite->edit_url = match (true) {
+                ! $suite->is_builder        => route('tests.edit', ['file' => $suite->title]),
+                $builderIds->has($fileName) => route('test-builders.edit', [
+                    'test_builder'  => $builderIds[$fileName],
+                    'from'          => 'catalog',
+                ]),
+                default                     => null,
+            };
+        });
+
         return view('tests.index', compact('suites'));
     }
 
@@ -80,14 +98,14 @@ class TestCatalogController extends Controller
         $process = new Process($cmd);
         $process->setWorkingDirectory(base_path('tests-e2e'));
         $process->setTimeout(120);
-        
+
         $env = array_merge(getenv(), $_SERVER, $_ENV);
         $process->setEnv($env);
-        
+
         $process->run();
 
         $output = $process->getOutput();
-        
+
         $jsonStart = strpos($output, '{');
         if ($jsonStart !== false) {
             $output = substr($output, $jsonStart);
@@ -120,7 +138,7 @@ class TestCatalogController extends Controller
                 str_starts_with($normalizedPath, 'fasilitas/') || str_contains($cleanName, 'fasilitas') => 'Fasilitas',
                 default => ucfirst(str_contains($normalizedPath, '/') ? explode('/', $normalizedPath)[0] : $cleanName),
             };
-            
+
             $existingSuite = TestSuite::where('file_path', $filePath)->first();
             $suite = TestSuite::updateOrCreate(
                 ['file_path' => $filePath],
@@ -130,7 +148,7 @@ class TestCatalogController extends Controller
                     'is_active' => $existingSuite ? $existingSuite->is_active : true
                 ]
             );
-            
+
             $activeSuiteIds[] = $suite->id;
 
             $specs = $this->extractSpecs($suiteData);

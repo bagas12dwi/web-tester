@@ -7,7 +7,7 @@
 
     <div class="py-12">
         <div class="mx-auto max-w-7xl sm:px-6 lg:px-8">
-            
+
             @if(session('success'))
                 <div class="mb-4 bg-emerald-50 border border-emerald-200 dark:bg-emerald-950/40 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-300 px-4 py-3 rounded-xl flex items-center shadow-sm" role="alert">
                     <svg class="w-5 h-5 mr-3 text-emerald-600 dark:text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
@@ -22,13 +22,13 @@
                 </div>
             @endif
 
-            <div class="overflow-hidden bg-white shadow-xl dark:bg-slate-800 sm:rounded-2xl p-6" 
-                 x-data="{ 
-                     expanded: null, 
+            <div class="overflow-hidden bg-white shadow-xl dark:bg-slate-800 sm:rounded-2xl p-6"
+                 x-data="{
+                     expanded: null,
                      activeModule: 'all',
                      searchQuery: ''
                  }">
-                
+
                 <!-- Header Atas & Aksi Global -->
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 pb-6 border-b border-slate-100 dark:border-slate-700/60">
                     <div>
@@ -42,7 +42,7 @@
                             Katalog suite & skenario uji ERP otomatis dari direktori <code class="font-mono text-indigo-600 dark:text-indigo-400">tests-e2e/specs</code>
                         </p>
                     </div>
-                    
+
                     <div class="flex flex-wrap items-center gap-2">
                         <a href="{{ route('runs.create') }}" data-turbo="true" class="inline-flex items-center px-4 py-2 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white rounded-xl shadow-md hover:shadow-lg font-semibold text-xs uppercase tracking-widest transition-all">
                             <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
@@ -77,7 +77,7 @@
                     <div class="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <!-- Module Pills -->
                         <div class="flex items-center gap-1.5 overflow-x-auto pb-2 scrollbar-none flex-1">
-                            <button type="button" 
+                            <button type="button"
                                     @click="activeModule = 'all'"
                                     :class="activeModule === 'all' ? 'bg-[#5B58EB] text-white shadow-sm' : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-700/60 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300'"
                                     class="px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all">
@@ -87,7 +87,7 @@
                                 @php
                                     $modCount = $suites->where('module', $mod)->count();
                                 @endphp
-                                <button type="button" 
+                                <button type="button"
                                         @click="activeModule = '{{ $mod }}'"
                                         :class="activeModule === '{{ $mod }}' ? 'bg-[#5B58EB] text-white shadow-sm' : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-700/60 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300'"
                                         class="px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all">
@@ -102,9 +102,9 @@
                                 <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                                 </span>
-                                <input type="text" 
-                                       x-model="searchQuery" 
-                                       placeholder="Cari suite atau case..." 
+                                <input type="text"
+                                       x-model="searchQuery"
+                                       placeholder="Cari suite atau case..."
                                        class="block w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-[#5B58EB] focus:border-[#5B58EB]">
                             </div>
                         </div>
@@ -130,17 +130,17 @@
 
                             <div class="border rounded-2xl overflow-hidden shadow-sm transition-all bg-white dark:bg-[#0A1930] {{ $suite->is_active ? 'border-slate-200 dark:border-slate-700/60' : 'border-slate-200/60 dark:border-slate-800/60 opacity-80' }}"
                                  x-show="(activeModule === 'all' || activeModule === '{{ $suite->module }}') && ('{{ strtolower($suite->title) }} {{ strtolower($suite->module) }}'.includes(searchQuery.toLowerCase()) || searchQuery === '')">
-                                
+
                                 <div class="w-full flex justify-between items-center p-4 bg-slate-50/80 dark:bg-slate-800/40 hover:bg-slate-100/80 dark:hover:bg-slate-800/70 transition-colors">
-                                    
+
                                     <!-- Bagian Kiri: Status Toggle + Judul & Meta -->
                                     <div class="flex items-center space-x-3.5 flex-1 min-w-0">
                                         <!-- Toggle Status Suite (Admin & Developer) -->
                                         @if(in_array(auth()->user()->role, ['admin', 'developer']))
                                             <form action="{{ route('tests.toggle', $suite->id) }}" method="POST" class="inline-block m-0 shrink-0" @click.stop>
                                                 @csrf
-                                                <button type="submit" 
-                                                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase transition-all shadow-sm {{ $suite->is_active ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 dark:hover:bg-emerald-900 border border-emerald-300 dark:border-emerald-700' : 'bg-rose-100 hover:bg-rose-200 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 dark:hover:bg-rose-900 border border-rose-300 dark:border-rose-700' }}" 
+                                                <button type="submit"
+                                                        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase transition-all shadow-sm {{ $suite->is_active ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 dark:hover:bg-emerald-900 border border-emerald-300 dark:border-emerald-700' : 'bg-rose-100 hover:bg-rose-200 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300 dark:hover:bg-rose-900 border border-rose-300 dark:border-rose-700' }}"
                                                         title="Klik untuk {{ $suite->is_active ? 'menonaktifkan' : 'mengaktifkan' }} suite ini">
                                                     <span class="w-2 h-2 rounded-full {{ $suite->is_active ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500' }}"></span>
                                                     {{ $suite->is_active ? 'Aktif' : 'Non-aktif' }}
@@ -174,19 +174,19 @@
                                     <!-- Bagian Kanan: Tombol Aksi -->
                                     <div class="flex items-center space-x-2 shrink-0 ml-3">
                                         <!-- Tombol Jalankan Suite Ini (Play) -->
-                                        <a href="{{ route('runs.create', ['suite_id' => $suite->id]) }}" 
-                                           data-turbo="true" 
-                                           class="inline-flex items-center px-2.5 py-1.5 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 rounded-xl transition-all border border-emerald-200 dark:border-emerald-800/60 text-xs font-semibold" 
+                                        <a href="{{ route('runs.create', ['suite_id' => $suite->id]) }}"
+                                           data-turbo="true"
+                                           class="inline-flex items-center px-2.5 py-1.5 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 rounded-xl transition-all border border-emerald-200 dark:border-emerald-800/60 text-xs font-semibold"
                                            title="Jalankan Skenario Suite Ini">
                                             <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                                             Jalankan
                                         </a>
 
                                         <!-- Tombol Edit (Kustom Skenario Pelanggan) -->
-                                        <a href="{{ route('tests.edit', ['file' => $suite->title]) }}" 
-                                           data-turbo="false" 
-                                           class="p-1.5 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 rounded-xl transition-colors border border-indigo-200 dark:border-indigo-800/60" 
-                                           title="Edit Kode Skenario">
+                                        <a href="{{ $suite->edit_url }}"
+                                        data-turbo="false"
+                                        class="p-1.5 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 rounded-xl transition-colors border border-indigo-200 dark:border-indigo-800/60"
+                                        title="Edit Kode Skenario">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10"></path></svg>
                                         </a>
 
@@ -201,15 +201,15 @@
                                         </form>
 
                                         <!-- Chevron Expand/Collapse -->
-                                        <button @click="expanded = expanded === {{ $suite->id }} ? null : {{ $suite->id }}" 
-                                                class="flex items-center justify-center w-8 h-8 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-50 transition-colors" 
+                                        <button @click="expanded = expanded === {{ $suite->id }} ? null : {{ $suite->id }}"
+                                                class="flex items-center justify-center w-8 h-8 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-50 transition-colors"
                                                 title="Lihat Kasus Uji (Test Cases)">
                                             <svg x-show="expanded !== {{ $suite->id }}" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                                             <svg x-show="expanded === {{ $suite->id }}" style="display: none;" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path></svg>
                                         </button>
                                     </div>
                                 </div>
-                                
+
                                 <!-- Daftar Kasus Uji (Accordian Content) -->
                                 <div x-show="expanded === {{ $suite->id }}" x-collapse class="border-t border-slate-200 dark:border-slate-700/60 bg-slate-50/40 dark:bg-slate-900/40">
                                     <div class="px-5 py-2.5 bg-slate-100/60 dark:bg-slate-800/60 border-b border-slate-200/60 dark:border-slate-700/50 flex justify-between items-center text-xs text-slate-500 dark:text-slate-400">
@@ -226,7 +226,7 @@
                                                             {{ $case->title }}
                                                         </p>
                                                     </div>
-                                                    
+
                                                     <div class="flex flex-wrap items-center gap-1.5 mt-2 ml-3.5">
                                                         @if(is_array($case->tags) && count($case->tags) > 0)
                                                             @foreach($case->tags as $tag)
@@ -246,17 +246,17 @@
 
                                                 <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
                                                     <!-- Jalankan Kasus Uji Tunggal (Play) -->
-                                                    <a href="{{ route('runs.create', ['case_id' => $case->id]) }}" 
-                                                       data-turbo="true" 
-                                                       class="inline-flex items-center p-1.5 text-emerald-600 hover:text-emerald-700 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:text-emerald-400 rounded-lg transition-colors border border-emerald-200 dark:border-emerald-800/60" 
+                                                    <a href="{{ route('runs.create', ['case_id' => $case->id]) }}"
+                                                       data-turbo="true"
+                                                       class="inline-flex items-center p-1.5 text-emerald-600 hover:text-emerald-700 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:text-emerald-400 rounded-lg transition-colors border border-emerald-200 dark:border-emerald-800/60"
                                                        title="Jalankan Kasus Uji Ini">
                                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                                                     </a>
 
                                                     <!-- Riwayat Kasus Uji -->
-                                                    <a href="{{ route('cases.history', $case->id) }}" 
-                                                       data-turbo="true" 
-                                                       class="inline-flex items-center p-1.5 text-indigo-600 hover:text-indigo-700 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:text-indigo-400 rounded-lg transition-colors border border-indigo-200 dark:border-indigo-800/60" 
+                                                    <a href="{{ route('cases.history', $case->id) }}"
+                                                       data-turbo="true"
+                                                       class="inline-flex items-center p-1.5 text-indigo-600 hover:text-indigo-700 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:text-indigo-400 rounded-lg transition-colors border border-indigo-200 dark:border-indigo-800/60"
                                                        title="Lihat Tren Riwayat Kasus Uji Ini">
                                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
                                                     </a>
@@ -265,8 +265,8 @@
                                                     @if(in_array(auth()->user()->role, ['admin', 'developer']))
                                                         <form action="{{ route('tests.cases.toggle', $case->id) }}" method="POST" class="inline-block m-0">
                                                             @csrf
-                                                            <button type="submit" 
-                                                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wide uppercase transition-all {{ $case->is_active ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700' : 'bg-rose-100 hover:bg-rose-200 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-300 dark:border-rose-700' }}" 
+                                                            <button type="submit"
+                                                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wide uppercase transition-all {{ $case->is_active ? 'bg-emerald-100 hover:bg-emerald-200 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700' : 'bg-rose-100 hover:bg-rose-200 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-300 dark:border-rose-700' }}"
                                                                     title="Klik untuk {{ $case->is_active ? 'non-aktifkan' : 'aktifkan' }} kasus uji ini">
                                                                 <span class="w-1.5 h-1.5 rounded-full {{ $case->is_active ? 'bg-emerald-500' : 'bg-rose-500' }}"></span>
                                                                 {{ $case->is_active ? 'Aktif' : 'Non-aktif' }}

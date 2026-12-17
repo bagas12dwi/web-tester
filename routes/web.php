@@ -5,6 +5,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\EnvironmentController;
 use App\Http\Controllers\TestScenarioController; // Tambahkan baris ini
 use App\Http\Controllers\TestController;
+use App\Http\Controllers\TestBuilderController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -35,6 +36,10 @@ Route::middleware(['auth', 'is_active', 'role:admin,developer,qa'])->group(funct
     Route::put('/test-scenarios/{testScenario}/steps/{stepIndex}', [App\Http\Controllers\TestScenarioController::class, 'updateStep'])->name('test-scenarios.steps.update');
     Route::delete('/test-scenarios/{testScenario}/steps/{stepIndex}', [App\Http\Controllers\TestScenarioController::class, 'destroyStep'])->name('test-scenarios.steps.destroy');
 
+    // Pembuat Skenario
+    Route::resource('test-builders', TestBuilderController::class);
+    Route::post('test-builders/preview', [TestBuilderController::class, 'preview'])->name('test-builders.preview');
+
     // Katalog Test Playwright
     Route::get('/tests', [App\Http\Controllers\TestCatalogController::class, 'index'])->name('tests.index');
     Route::get('/tests/create', [TestController::class, 'create'])->name('tests.create');
@@ -54,11 +59,11 @@ Route::middleware(['auth', 'is_active', 'role:admin,developer,qa'])->group(funct
     Route::get('/runs/{id}/status', [App\Http\Controllers\RunController::class, 'status'])->name('runs.status');
     Route::post('/runs/{id}/cancel', [App\Http\Controllers\RunController::class, 'cancel'])->name('runs.cancel');
     Route::get('/runs/{id}/report/{file?}', [App\Http\Controllers\RunController::class, 'report'])->where('file', '.*')->name('runs.report');
-    
+
     // Artefak Hasil Pengujian & Tren Case (F6 & F7)
     Route::get('/results/{id}/artifact/{type}', [App\Http\Controllers\ResultController::class, 'artifact'])->name('results.artifact');
     Route::get('/cases/{id}/history', [App\Http\Controllers\ResultController::class, 'history'])->name('cases.history');
-    
+
     // Penjadwalan Otomatis (Scheduler)
     Route::resource('schedules', App\Http\Controllers\ScheduleController::class);
     Route::post('/schedules/{schedule}/toggle', [App\Http\Controllers\ScheduleController::class, 'toggle'])->name('schedules.toggle');
