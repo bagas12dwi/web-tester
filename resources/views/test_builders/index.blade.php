@@ -25,20 +25,23 @@
             @endforeach
 
             <div class="overflow-hidden bg-white shadow-xl dark:bg-slate-800 sm:rounded-2xl p-6">
-                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 pb-6 border-b border-slate-100 dark:border-slate-700/60">
+                <div
+                    class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 pb-6 border-b border-slate-100 dark:border-slate-700/60">
                     <div>
                         <h3 class="text-lg font-bold text-slate-900 dark:text-slate-100">Skenario dari Form</h3>
                         <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                            File hasil: <code class="font-mono text-indigo-600 dark:text-indigo-400">tests-e2e/specs/builder-*.spec.ts</code>.
+                            File hasil: <code
+                                class="font-mono text-indigo-600 dark:text-indigo-400">tests-e2e/specs/builder-*.spec.ts</code>.
                             Jangan diedit manual. Akan tertimpa saat disimpan ulang dari form.
                         </p>
                     </div>
-                    <a href="{{ route('testbuilders.create') }}" data-turbo="true" class="inline-flex items-center px-4 py-2 bg-gradient-to-r from-[#112C71] to-[#5B58EB] hover:opacity-95 text-white rounded-xl shadow-md font-semibold text-xs uppercase tracking-widest transition-opacity">
+                    <a href="{{ route('testbuilders.create') }}" data-turbo="true"
+                        class="inline-flex items-center px-4 py-2 bg-gradient-to-r from-[#112C71] to-[#5B58EB] hover:opacity-95 text-white rounded-xl shadow-md font-semibold text-xs uppercase tracking-widest transition-opacity">
                         Tambah Skenario
                     </a>
                 </div>
 
-                    <details class="mb-6 rounded-xl border border-slate-200 dark:border-slate-700/70 bg-slate-50/60 dark:bg-slate-900/40 p-4 text-sm text-slate-700 dark:text-slate-300">
+                <!-- <details class="mb-6 rounded-xl border border-slate-200 dark:border-slate-700/70 bg-slate-50/60 dark:bg-slate-900/40 p-4 text-sm text-slate-700 dark:text-slate-300">
                         <summary class="cursor-pointer font-semibold">Cara pakai singkat</summary>
                         <ol class="mt-3 list-decimal list-inside space-y-1 text-xs leading-relaxed">
                             <li>Klik <b>Tambah Skenario</b>. Isi nama dan tag (contoh <code class="font-mono">@purchasing @smoke</code>).</li>
@@ -49,15 +52,17 @@
                             <li>Jalankan dari menu <b>Jalankan Test</b>. Pilih skenario Anda di daftar test.</li>
                         </ol>
                         <p class="mt-3 text-xs text-slate-500 dark:text-slate-400">Aksi kelompok <b>ERP</b> khusus komponen ERP: Select2, modal tabel, popup sukses, dan simpan nilai ke variabel.</p>
-                    </details>
+                    </details> -->
 
                 @if ($builders->isEmpty())
-                    <p class="text-sm text-slate-500 dark:text-slate-400 py-8 text-center">Belum ada skenario. Klik "Tambah Skenario".</p>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 py-8 text-center">Belum ada skenario. Klik "Tambah
+                        Skenario".</p>
                 @else
                     <div class="overflow-x-auto">
                         <table class="min-w-full text-sm">
                             <thead>
-                                <tr class="text-left text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-700/60">
+                                <tr
+                                    class="text-left text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-700/60">
                                     <th class="py-3 pr-4">Nama</th>
                                     <th class="py-3 pr-4">Tag</th>
                                     <th class="py-3 pr-4">File</th>
@@ -67,7 +72,8 @@
                                     <th class="py-3 text-right">Aksi</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-slate-100 dark:divide-slate-700/60 text-slate-700 dark:text-slate-300">
+                            <tbody
+                                class="divide-y divide-slate-100 dark:divide-slate-700/60 text-slate-700 dark:text-slate-300">
                                 @foreach ($builders as $b)
                                     <tr>
                                         <td class="py-3 pr-4 font-semibold">{{ $b->name }}</td>
@@ -77,12 +83,15 @@
                                         <td class="py-3 pr-4">{{ $b->user->name ?? '-' }}</td>
                                         <td class="py-3 pr-4 whitespace-nowrap">{{ $b->updated_at?->format('d M Y H:i') }}</td>
                                         <td class="py-3 text-right whitespace-nowrap">
-                                            <a href="{{ route('testbuilders.edit', $b) }}" data-turbo="true" class="inline-flex px-3 py-1.5 text-xs font-semibold text-[#5B58EB] bg-[#5B58EB]/10 hover:bg-[#5B58EB]/20 rounded-lg transition-colors">Ubah</a>
-                                            <form action="{{ route('testbuilders.destroy', $b) }}" method="POST" data-turbo="false" class="inline-block m-0"
-                                                  onsubmit="return confirm('Hapus skenario ini beserta file spec-nya?')">
+                                            <a href="{{ route('testbuilders.edit', $b) }}" data-turbo="true"
+                                                class="inline-flex px-3 py-1.5 text-xs font-semibold text-[#5B58EB] bg-[#5B58EB]/10 hover:bg-[#5B58EB]/20 rounded-lg transition-colors">Ubah</a>
+                                            <form action="{{ route('testbuilders.destroy', $b) }}" method="POST"
+                                                data-turbo="false" class="inline-block m-0"
+                                                onsubmit="return confirm('Hapus skenario ini beserta file spec-nya?')">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="px-3 py-1.5 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-950/70 rounded-lg transition-colors">Hapus</button>
+                                                <button type="submit"
+                                                    class="px-3 py-1.5 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-950/70 rounded-lg transition-colors">Hapus</button>
                                             </form>
                                         </td>
                                     </tr>

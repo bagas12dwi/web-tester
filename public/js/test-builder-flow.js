@@ -10,13 +10,13 @@
 
     var SLOT_IN = 'input_1';
     var SLOT_OUT = 'output_1';
-    var START_X = 60;
+    var START_X = 140;
     var START_Y = 40;
-    var COLS = 3;          // kotak per baris
+    var COLS = 1;          // satu kolom: alur vertikal dari atas ke bawah
     var STRIDE_X = 320;
-    var STRIDE_Y = 230;
+    var STRIDE_Y = 200;
 
-    /** Posisi kotak ke-i (mulai 0): kiri ke kanan, lalu baris berikutnya. */
+    /** Posisi kotak ke-i (mulai 0): ke bawah (COLS = 1), atau kiri ke kanan lalu baris berikutnya. */
     function slot(i) {
         return { x: START_X + (i % COLS) * STRIDE_X, y: START_Y + Math.floor(i / COLS) * STRIDE_Y };
     }
@@ -45,6 +45,11 @@
             '<div class="tb-title"><span class="tb-no">-</span><span class="tb-name">' + esc(def.label) + '</span><small>' + esc(def.group) + '</small></div>' +
             (fields || '<div class="tb-note">Tidak perlu isian</div>') +
             '</div>';
+    }
+
+    /** Kelas kotak: warna garis atas mengikuti kelompok aksi (tb-g-dasar, tb-g-erp). */
+    function groupClass(def) {
+        return 'tb-step tb-g-' + String(def.group || 'dasar').toLowerCase().replace(/[^a-z0-9]/g, '');
     }
 
     function connectionsOf(node, kind, slot) {
@@ -126,7 +131,7 @@
                 id: id,
                 name: def.key,
                 data: nodeData,
-                class: 'tb-step',
+                class: groupClass(def),
                 html: nodeHtml(def),
                 typenode: false,
                 inputs: { input_1: { connections: id > 1 ? [{ node: String(id - 1), input: SLOT_OUT }] : [] } },
@@ -154,7 +159,7 @@
         def.fields.forEach(function (f) { nodeData[f.key] = ''; });
 
         var node = {
-            id: newId, name: def.key, data: nodeData, class: 'tb-step', html: nodeHtml(def), typenode: false,
+            id: newId, name: def.key, data: nodeData, class: groupClass(def), html: nodeHtml(def), typenode: false,
             inputs: { input_1: { connections: [] } },
             outputs: { output_1: { connections: [] } },
             pos_x: at.x, pos_y: at.y
@@ -224,6 +229,12 @@
 
         notify = notify || function () {};
         ensureMarker(container.ownerDocument);
+
+        // Garis keluar dari bawah kotak dan masuk dari atas kotak berikutnya (bukan kiri-kanan).
+        editor.createCurvature = function (sx, sy, ex, ey, curvature) {
+            var dy = Math.max(Math.abs(ey - sy) * curvature, 40);
+            return ' M ' + sx + ' ' + sy + ' C ' + sx + ' ' + (sy + dy) + ' ' + ex + ' ' + (ey - dy) + ' ' + ex + ' ' + ey;
+        };
 
         function decorate() {
             var paths = container.querySelectorAll('.connection .main-path');
